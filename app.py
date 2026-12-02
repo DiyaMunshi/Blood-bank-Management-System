@@ -1,5 +1,6 @@
 from datetime import date
 from pathlib import Path
+import os
 import sqlite3
 import mysql.connector
 import pandas as pd
@@ -28,12 +29,24 @@ TABLES = {
 
 
 # --- DB-API Helper Functions ---
+def get_mysql_cfg():
+    try:
+        sec = st.secrets.get("mysql", {})
+    except Exception:
+        sec = {}
+    return {
+        "host": sec.get("host", os.getenv("MYSQL_HOST", "localhost")),
+        "port": int(sec.get("port", os.getenv("MYSQL_PORT", 3306))),
+        "user": sec.get("user", os.getenv("MYSQL_USER", "root")),
+        "password": sec.get("password", os.getenv("MYSQL_PASSWORD", "")),
+        "database": sec.get("database", os.getenv("MYSQL_DATABASE", "blood_bank_mysql_db")),
+    }
+
+
 def get_conn(db):
     if db == "SQLite":
         return sqlite3.connect(str(SQLITE_DB))
-    return mysql.connector.connect(
-        host="localhost", user="root", password="", database="blood_bank_mysql_db"
-    )
+    return mysql.connector.connect(**get_mysql_cfg())
 
 
 def placeholder(db):
@@ -137,7 +150,7 @@ def validate(db, vals):
 st.set_page_config(page_title="Blood Bank CRUD", page_icon="🩸", layout="centered")
 st.title("🩸 Blood Bank Management System")
 
-db = st.sidebar.radio("Select Database", ["MySQL", "SQLite"])
+db = st.sidebar.radio("Select Database", ["SQLite", "MySQL"])
 action = st.sidebar.radio("Navigation", ["Create", "Read", "Update", "Delete"])
 meta = TABLES[db]
 
@@ -146,6 +159,8 @@ try:
     st.caption(f"Connected to **{db}** (`{meta['table']}`) · {len(all_rows)} record(s)")
 except Exception as e:
     st.error(f"Database connection failed: {e}")
+    if db == "MySQL":
+        st.info("Tip: Streamlit Cloud has no local MySQL server. Use SQLite on Cloud, run locally for local MySQL, or add [mysql] credentials in Streamlit Secrets.")
     st.stop()
 
 if action == "Create":
