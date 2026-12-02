@@ -154,7 +154,29 @@ db = st.sidebar.radio("Select Database", ["SQLite", "MySQL"])
 action = st.sidebar.radio("Navigation", ["Create", "Read", "Update", "Delete"])
 meta = TABLES[db]
 
+def ensure_mysql_table():
+    run_write("MySQL", """
+        CREATE TABLE IF NOT EXISTS donors (
+            donor_id INT PRIMARY KEY,
+            donor_name VARCHAR(100) NOT NULL,
+            blood_group VARCHAR(5) NOT NULL,
+            contact_number VARCHAR(15) NOT NULL,
+            city VARCHAR(50) NOT NULL
+        )
+    """)
+    if run_query("MySQL", "SELECT COUNT(*) FROM donors")[0][0] == 0:
+        for row in [
+            (101, "Ananya Rao", "O+", "9845011223", "Bengaluru"),
+            (102, "Rohan Kulkarni", "A+", "9880122334", "Pune"),
+            (104, "Vikram Sharma", "B-", "9811044556", "Delhi"),
+            (105, "Karthik Iyer", "AB+", "9900155667", "Dehradun"),
+        ]:
+            insert_record("MySQL", TABLES["MySQL"], row)
+
+
 try:
+    if db == "MySQL":
+        ensure_mysql_table()
     all_rows = fetch_records(db, meta)
     st.caption(f"Connected to **{db}** (`{meta['table']}`) · {len(all_rows)} record(s)")
 except Exception as e:
