@@ -4,7 +4,7 @@ Interactive CRUD web application built with **Streamlit** and **Python DB-API** 
 
 ## Files
 
-- `app.py` — Single-file Streamlit CRUD application
+- `app.py` — Streamlit CRUD application
 - `blood_bank_sqlite.db` — SQLite database (`blood_donations` table)
 - `requirements.txt` — Python dependencies
 
